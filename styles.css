@@ -45,12 +45,26 @@ a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 .site-name { flex: 0 1 auto; }
 main { flex: 1 0 auto; min-width: 0; }
 .link-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--row-gap) var(--column-gap);
-  align-items: start;
+  --masonry-columns: 4;
+  /* CSS-only masonry fallback, before JS or with JS disabled. */
+  column-count: var(--masonry-columns);
+  column-gap: var(--column-gap);
+  position: relative;
 }
-.link-card { min-width: 0; }
+.link-card {
+  min-width: 0;
+  break-inside: avoid;
+  margin: 0 0 var(--row-gap);
+}
+/* Independent columns; JS places each card in the shortest column. */
+.link-grid.is-masonry { column-count: auto; }
+.link-grid.is-masonry .link-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--masonry-card-width);
+  margin: 0;
+}
 .link-card > a { display: block; }
 .link-title {
   font-size: var(--title-size);
@@ -66,15 +80,15 @@ main { flex: 1 0 auto; min-width: 0; }
   width: 100%;
   height: auto;
   margin: 0;
-  background: #f1f1f1;
-  filter: grayscale(1);
-  transition: opacity .18s ease;
+  max-width: 100%;
+  filter: saturate(0);
+  transition: filter .4s ease;
 }
 .link-meta {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 3px 6px;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 6px;
   margin-top: 7px;
   color: var(--muted);
   font-size: clamp(9px, .8vw, 13px);
@@ -83,9 +97,21 @@ main { flex: 1 0 auto; min-width: 0; }
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
-.link-meta .arrow { margin-left: auto; font-size: 1.1em; }
+.link-meta > span { flex: 1 1 0; min-width: 0; }
+.link-meta .arrow {
+  display: block;
+  flex: 0 0 1.1em;
+  width: 1.1em;
+  height: 1.1em;
+  margin: .05em 0 0 auto;
+}
 .link-card a:hover .link-title { text-decoration: underline; text-decoration-thickness: .035em; text-underline-offset: .08em; }
-.link-card a:hover .link-image { opacity: .76; }
+.link-card:hover .link-image,
+.link-card:focus-within .link-image { filter: saturate(1); }
+/* Let Lenis control the scroll only when it is active. */
+html.lenis, html.lenis body { height: auto; }
+html.lenis.lenis-smooth { scroll-behavior: auto !important; }
+html.lenis.lenis-stopped:not(.lenis-autoToggle) { overflow: clip; }
 .link-card a:hover .link-meta { color: var(--ink); }
 .site-footer { margin-top: clamp(90px, 14vw, 220px); }
 @media (max-width: 760px) {
@@ -95,7 +121,7 @@ main { flex: 1 0 auto; min-width: 0; }
     --row-gap: 44px;
     --title-size: clamp(22px, 6.1vw, 44px);
   }
-  .link-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .link-grid { --masonry-columns: 2; }
   .site-header { margin-bottom: 48px; }
   .site-nav { gap: 4px 10px; }
   .link-title { margin-bottom: 7px; }
